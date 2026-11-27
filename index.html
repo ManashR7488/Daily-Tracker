@@ -109,6 +109,30 @@
     </div>
 
     <!-- ── Goals ──────────────────────────────── -->
+    <div class="card a2">
+      <div class="section-header">
+        <h2 class="section-title">Friends & Groups</h2>
+        <a href="friends.html" class="section-link">Open â†’</a>
+      </div>
+      <div class="metric-row" style="margin-top:0">
+        <div class="metric-item">
+          <div class="metric-icon">â†‘</div>
+          <div id="friends-receivable" class="metric-value" style="color:var(--green)">â‚¹0</div>
+          <div class="metric-label">Receivable</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-icon">â†“</div>
+          <div id="friends-owed" class="metric-value" style="color:var(--rose)">â‚¹0</div>
+          <div class="metric-label">Owed</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-icon">ðŸ‘¥</div>
+          <div id="friends-groups" class="metric-value" style="color:var(--violet)">0</div>
+          <div class="metric-label">Groups</div>
+        </div>
+      </div>
+    </div>
+
     <div class="card a3">
       <div class="section-header">
         <h2 class="section-title">Goals</h2>
@@ -178,6 +202,10 @@
       <div class="fab-menu-icon" style="background:var(--violet-dim)">🎯</div>
       Create Goal
     </button>
+    <a href="friends.html" class="fab-menu-item" onclick="closeFAB()">
+      <div class="fab-menu-icon" style="background:var(--teal-dim)">ðŸ‘¥</div>
+      Friends & Groups
+    </a>
   </div>
 
   <!-- ── Toast ─────────────────────────────────── -->
@@ -233,6 +261,19 @@
           <line x1="14" y1="1" x2="14" y2="4"/>
         </svg>
         <span>Food</span>
+      </a>
+
+      <a href="friends.html" class="nav-item" data-nav="friends">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21a4 4 0 00-8 0"/>
+          <circle cx="13" cy="8" r="4"/>
+          <path d="M8 21a4 4 0 00-4-4"/>
+          <circle cx="6" cy="9" r="3"/>
+          <path d="M21 21a4 4 0 00-4-4"/>
+          <circle cx="18" cy="9" r="3"/>
+        </svg>
+        <span>Friends</span>
       </a>
 
       <a href="history.html" class="nav-item" data-nav="history">
@@ -303,6 +344,8 @@
     // ── Budget ────────────────────────────────
     renderBudget(s.expenses);
 
+    renderFriendsCard();
+
     // ── Weekly Chart ──────────────────────────
     renderWeeklyChart();
 
@@ -344,6 +387,13 @@
     else if (pct >= 70) bar.classList.add('warning');
     const remaining = Math.max(0, budget.limit - used);
     document.getElementById('budget-remaining').textContent = `${rupees(remaining)} left`;
+  }
+
+  function renderFriendsCard() {
+    const summary = DB.getFriendsSummary();
+    document.getElementById('friends-receivable').textContent = rupees(summary.receivable);
+    document.getElementById('friends-owed').textContent = rupees(summary.owed);
+    document.getElementById('friends-groups').textContent = summary.groups;
   }
 
   /* ── Weekly Chart ──────────────────────────────── */

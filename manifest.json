@@ -46,6 +46,13 @@
       "description": "Track today's meals",
       "url": "./food.html",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Friends & Groups",
+      "short_name": "Friends",
+      "description": "Manage friends, groups, and shared balances",
+      "url": "./friends.html",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     }
   ],
   "screenshots": [],

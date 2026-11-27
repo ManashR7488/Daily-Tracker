@@ -6,13 +6,14 @@
 
 'use strict';
 
-const CACHE_VERSION  = 'fintrack-v0.13';
+const CACHE_VERSION  = 'fintrack-v0.14';
 const LOCAL_ASSETS   = [
   './',
   './index.html',
   './income.html',
   './expenses.html',
   './food.html',
+  './friends.html',
   './history.html',
   './app.js',
   './styles.css',
@@ -20,7 +21,8 @@ const LOCAL_ASSETS   = [
   './icon-192.png',
   './icon-512.png',
   './setting.html',
-  './setting.js'
+  './setting.js',
+  './friends.js'
 ];
 
 /* ── INSTALL ─────────────────────────────────────────── */
