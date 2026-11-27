@@ -10,6 +10,9 @@ export type Overlay =
   | { type: 'settlement'; settlementId: string }
   | { type: 'member'; memberId?: string }
   | { type: 'groupName' }
+  | { type: 'lockSetup'; mode: 'create' | 'change' }
+  | { type: 'lockOff' }
+  | { type: 'lockAfter' }
   | {
       type: 'confirm'
       title: string

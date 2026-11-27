@@ -1,12 +1,38 @@
-import { ChevronRight, Download, House, Share, Smartphone, Trash, Upload, UserPlus } from 'lucide-react'
+import {
+  ChevronRight,
+  Download,
+  FingerprintPattern,
+  House,
+  KeyRound,
+  Lock,
+  LockKeyhole,
+  Share,
+  Smartphone,
+  Timer,
+  Trash,
+  Upload,
+  UserPlus,
+} from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
-import { Avatar, Card, Row, ScreenHeader, SectionTitle } from '../components/ui'
+import { Avatar, Card, Row, ScreenHeader, SectionTitle, Switch } from '../components/ui'
 import { eraseEverything, exportBackup, importBackup } from '../db/repo'
 import { useTracker } from '../db/TrackerProvider'
 import { todayKey } from '../domain/dates'
+import { success } from '../lib/haptics'
 import { isIOS, promptInstall, useInstall } from '../lib/install'
+import {
+  addFingerprint,
+  autoLockLabel,
+  fingerprintErrorMessage,
+  lockNow,
+  reloadLock,
+  removeFingerprint,
+  useLock,
+  withAutoLockPaused,
+} from '../stores/lock'
 import { useNav } from '../stores/nav'
 import { showToast } from '../stores/toast'
+import { useFingerprintSupport } from './lock/LockSheets'
 
 const chevron = <ChevronRight className="size-5 text-faint" />
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -48,8 +74,32 @@ export function SettingsScreen() {
     const file = new File([JSON.stringify(backup, null, 2)], `daily-tracker-backup-${todayKey()}.json`, {
       type: 'application/json',
     })
-    await shareOrDownload(file)
+    await withAutoLockPaused(() => shareOrDownload(file))
   }
+
+  /** Opens the file picker without the app locking itself while it's open. */
+  const pickFile = () =>
+    withAutoLockPaused(
+      () =>
+        new Promise<File | undefined>((resolve) => {
+          const input = fileInput.current
+          if (!input) return resolve(undefined)
+          input.value = ''
+          const finish = (file: File | undefined) => {
+            input.removeEventListener('change', onChange)
+            input.removeEventListener('cancel', onCancel)
+            clearTimeout(timer)
+            resolve(file)
+          }
+          const onChange = () => finish(input.files?.[0])
+          const onCancel = () => finish(undefined)
+          // Older browsers don't report a cancelled picker; stop waiting eventually.
+          const timer = setTimeout(() => finish(undefined), 2 * 60_000)
+          input.addEventListener('change', onChange)
+          input.addEventListener('cancel', onCancel)
+          input.click()
+        }),
+    )
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
@@ -146,6 +196,8 @@ export function SettingsScreen() {
         />
       </Card>
 
+      <SecuritySection />
+
       <SectionTitle>Backup</SectionTitle>
       <Card>
         <Row
@@ -160,7 +212,7 @@ export function SettingsScreen() {
           right={chevron}
         />
         <Row
-          onClick={() => fileInput.current?.click()}
+          onClick={() => void pickFile().then(onFile)}
           icon={
             <IconBox>
               <Upload />
@@ -171,16 +223,7 @@ export function SettingsScreen() {
           right={chevron}
         />
       </Card>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/json,.json"
-        className="hidden"
-        onChange={(e) => {
-          void onFile(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
+      <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" />
       <p className="px-5 pt-2 text-[13px] text-muted">
         Your data lives only on this phone. Save a backup now and then so you don't lose it.
       </p>
@@ -198,6 +241,7 @@ export function SettingsScreen() {
               destructive: true,
               onConfirm: async () => {
                 await eraseEverything()
+                await reloadLock()
               },
             })
           }
@@ -212,5 +256,113 @@ export function SettingsScreen() {
 
       <p className="px-5 pt-8 text-center text-[12px] text-faint">Daily Tracker {__APP_VERSION__}</p>
     </div>
+  )
+}
+
+function SecuritySection() {
+  const { me } = useTracker()
+  const open = useNav((s) => s.open)
+  const config = useLock((s) => s.config)
+  const fingerprintSupported = useFingerprintSupport()
+  const hasFingerprint = !!config?.passkey
+
+  // Called straight from the tap: the browser only shows the fingerprint prompt after one.
+  const toggleFingerprint = async () => {
+    if (hasFingerprint) {
+      await removeFingerprint()
+      showToast('Fingerprint unlock is off')
+      return
+    }
+    if (fingerprintSupported === false) {
+      showToast("Fingerprint unlock isn't available on this phone or browser.")
+      return
+    }
+    try {
+      await addFingerprint(me.name)
+      success()
+      showToast('Fingerprint unlock is on')
+    } catch (e) {
+      showToast(fingerprintErrorMessage(e))
+    }
+  }
+
+  return (
+    <>
+      <SectionTitle>Security</SectionTitle>
+      <Card>
+        <Row
+          checked={!!config}
+          onClick={() => open(config ? { type: 'lockOff' } : { type: 'lockSetup', mode: 'create' })}
+          icon={
+            <IconBox>
+              <LockKeyhole />
+            </IconBox>
+          }
+          title="App lock"
+          subtitle={
+            config
+              ? hasFingerprint
+                ? 'Fingerprint or PIN to open'
+                : 'PIN to open'
+              : 'Ask for a PIN or fingerprint to open'
+          }
+          right={<Switch on={!!config} />}
+        />
+        {config && (
+          <>
+            <Row
+              checked={hasFingerprint}
+              onClick={() => void toggleFingerprint()}
+              icon={
+                <IconBox>
+                  <FingerprintPattern />
+                </IconBox>
+              }
+              title="Fingerprint unlock"
+              subtitle={
+                fingerprintSupported === false && !hasFingerprint
+                  ? 'Not available on this phone'
+                  : 'Use fingerprint or face instead of PIN'
+              }
+              right={<Switch on={hasFingerprint} />}
+            />
+            <Row
+              onClick={() => open({ type: 'lockSetup', mode: 'change' })}
+              icon={
+                <IconBox>
+                  <KeyRound />
+                </IconBox>
+              }
+              title="Change PIN"
+              right={chevron}
+            />
+            <Row
+              onClick={() => open({ type: 'lockAfter' })}
+              icon={
+                <IconBox>
+                  <Timer />
+                </IconBox>
+              }
+              title="Lock after"
+              right={
+                <span className="flex items-center gap-1 text-[15px] text-muted">
+                  {autoLockLabel(config.autoLockMs).replace('After ', '')}
+                  {chevron}
+                </span>
+              }
+            />
+            <Row
+              onClick={lockNow}
+              icon={
+                <IconBox>
+                  <Lock />
+                </IconBox>
+              }
+              title="Lock now"
+            />
+          </>
+        )}
+      </Card>
+    </>
   )
 }

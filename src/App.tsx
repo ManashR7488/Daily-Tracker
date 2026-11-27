@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { TabBar } from './components/TabBar'
 import { ToastHost } from './components/ToastHost'
 import { UpdatePrompt } from './components/UpdatePrompt'
@@ -9,6 +9,8 @@ import { InsightsScreen } from './features/InsightsScreen'
 import { Onboarding } from './features/Onboarding'
 import { OverlayHost } from './features/OverlayHost'
 import { SettingsScreen } from './features/SettingsScreen'
+import { LockScreen } from './features/lock/LockScreen'
+import { useLock } from './stores/lock'
 import { useNav } from './stores/nav'
 
 const SCREENS = {
@@ -45,11 +47,20 @@ function Shell() {
 }
 
 export default function App() {
+  const lockStatus = useLock((s) => s.status)
+  // Show nothing until we know whether the app is locked, so data never flashes.
+  if (lockStatus === 'checking') return null
+  const locked = lockStatus === 'locked'
+
   return (
     <TrackerProvider>
-      <Shell />
-      <ToastHost />
+      {/* inert: while locked, nothing behind the lock screen can be tapped or read aloud. */}
+      <div className="h-full" inert={locked}>
+        <Shell />
+        <ToastHost />
+      </div>
       <UpdatePrompt />
+      <AnimatePresence>{locked && <LockScreen key="lock" />}</AnimatePresence>
     </TrackerProvider>
   )
 }

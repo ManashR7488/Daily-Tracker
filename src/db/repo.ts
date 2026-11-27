@@ -188,11 +188,11 @@ function isBackup(data: unknown): data is BackupFile {
   )
 }
 
-/** Replaces everything on this phone with the backup. */
+/** Replaces everything on this phone with the backup. App lock settings stay as they are. */
 export async function importBackup(data: unknown) {
   if (!isBackup(data)) throw new Error("That file isn't a Daily Tracker backup.")
   await db.transaction('rw', [db.members, db.expenses, db.settlements, db.settings], async () => {
-    await Promise.all([db.members.clear(), db.expenses.clear(), db.settlements.clear(), db.settings.clear()])
+    await Promise.all([db.members.clear(), db.expenses.clear(), db.settlements.clear(), db.settings.delete('profile')])
     await db.members.bulkAdd(data.members)
     await db.expenses.bulkAdd(data.expenses)
     await db.settlements.bulkAdd(data.settlements)

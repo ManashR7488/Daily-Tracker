@@ -38,3 +38,13 @@ Key rules:
 - Navigation uses one URL. Opening a sheet adds a history step, so the phone's Back button closes it.
 
 Change the app icon by editing `public/icon.svg`, then run `npm run icons`.
+
+## App lock
+
+Settings → Security turns on a 4-digit PIN, with optional fingerprint / face unlock.
+
+- The PIN is stored only as a salted PBKDF2 hash (`src/lib/pin.ts`). Five wrong tries pause entry for 30s, doubling up to 15 minutes.
+- Fingerprint unlock is a passkey (WebAuthn). Each unlock signs a fresh random challenge, and the app checks the signature, origin and the "user verified" flag before opening (`src/lib/passkey.ts`, tested in `passkey.test.ts`).
+- The app locks on open and after a chosen time in the background. It pauses that timer while the fingerprint prompt, file picker or share sheet is open.
+- Limits, by design: with no server, this keeps out someone holding your unlocked phone. It doesn't encrypt the data. Passkeys belong to the site's domain, so moving off `github.io` means setting up fingerprint again (the PIN keeps working).
+- Passkeys need HTTPS or `localhost`. They won't work when testing over `http://192.168…` on your Wi-Fi.

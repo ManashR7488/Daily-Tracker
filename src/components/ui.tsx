@@ -136,6 +136,7 @@ export function Row({
   right,
   onClick,
   danger,
+  checked,
 }: {
   icon?: ReactNode
   title: ReactNode
@@ -143,6 +144,8 @@ export function Row({
   right?: ReactNode
   onClick?: () => void
   danger?: boolean
+  /** Makes the row a switch for screen readers. */
+  checked?: boolean
 }) {
   const className = cx(
     'flex w-full items-center gap-3 px-4 py-3 text-left',
@@ -160,7 +163,13 @@ export function Row({
     </>
   )
   return onClick ? (
-    <button type="button" onClick={onClick} className={className}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={className}
+      role={checked === undefined ? undefined : 'switch'}
+      aria-checked={checked}
+    >
       {content}
     </button>
   ) : (
@@ -218,6 +227,26 @@ export function EmptyState({
       <p className="mt-1 text-[15px] text-muted">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
+  )
+}
+
+/** iOS-style on/off switch. Visual only: the row around it handles the tap. */
+export function Switch({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        'relative inline-flex h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200',
+        on ? 'bg-positive' : 'bg-surface-2 ring-1 ring-line ring-inset',
+      )}
+    >
+      <span
+        className={cx(
+          'absolute top-[2px] left-[2px] size-[27px] rounded-full bg-white shadow-md shadow-black/20 transition-transform duration-200',
+          on && 'translate-x-5',
+        )}
+      />
+    </span>
   )
 }
 

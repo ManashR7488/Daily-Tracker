@@ -2,6 +2,7 @@ import { AnimatePresence } from 'motion/react'
 import { useNav, type OpenOverlay } from '../stores/nav'
 import { AddExpenseSheet } from './AddExpenseSheet'
 import { ExpenseSheet, SettlementSheet } from './DetailSheets'
+import { LockAfterSheet, LockOffSheet, LockSetupSheet } from './lock/LockSheets'
 import { SettleSheet } from './SettleSheet'
 import { ConfirmSheet, GroupNameSheet, MemberSheet } from './SmallSheets'
 
@@ -21,6 +22,12 @@ function OverlayContent({ overlay, depth }: { overlay: OpenOverlay; depth: numbe
       return <GroupNameSheet depth={depth} />
     case 'confirm':
       return <ConfirmSheet overlay={overlay} depth={depth} />
+    case 'lockSetup':
+      return <LockSetupSheet mode={overlay.mode} depth={depth} />
+    case 'lockOff':
+      return <LockOffSheet depth={depth} />
+    case 'lockAfter':
+      return <LockAfterSheet depth={depth} />
   }
 }
 
