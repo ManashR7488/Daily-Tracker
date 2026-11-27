@@ -49,6 +49,9 @@ export default defineConfig(({ command, mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         cleanupOutdatedCaches: true,
+        // Take control on the very first visit, so the app works offline and is
+        // installable without a reload. Updates still wait for "Update" to be tapped.
+        clientsClaim: true,
       },
     }),
   ],

@@ -18,6 +18,8 @@ export interface Member extends Syncable {
   name: string
   color: number
   isMe: boolean
+  /** Profile picture as a small square JPEG data URL (320×320), stored only on this phone. */
+  photo?: string
 }
 
 export interface Expense extends Syncable {

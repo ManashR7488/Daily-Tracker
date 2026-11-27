@@ -54,28 +54,35 @@ const avatarSizes = {
   md: 'size-10 text-[15px]',
   lg: 'size-12 text-[17px]',
   xl: 'size-16 text-[22px]',
+  '2xl': 'size-28 text-[40px]',
 }
 
+/** A person's photo, or their initials on their colour when they have none. */
 export function Avatar({
   member,
   size = 'md',
   className,
 }: {
-  member: Pick<Member, 'name' | 'color'> | undefined
+  member: (Pick<Member, 'name' | 'color'> & { photo?: string }) | undefined
   size?: keyof typeof avatarSizes
   className?: string
 }) {
+  const photo = member?.photo
   return (
     <span
       aria-hidden="true"
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold',
         avatarSizes[size],
-        avatarColor(member?.color ?? 0),
+        photo ? 'bg-surface-2' : avatarColor(member?.color ?? 0),
         className,
       )}
     >
-      {initials(member?.name ?? '?')}
+      {photo ? (
+        <img src={photo} alt="" draggable={false} decoding="async" className="size-full object-cover" />
+      ) : (
+        initials(member?.name ?? '?')
+      )}
     </span>
   )
 }

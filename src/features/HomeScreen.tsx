@@ -1,6 +1,7 @@
 import { ChevronRight, CircleCheck, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { FeedRow } from '../components/FeedRow'
+import { InstallCard } from '../components/InstallCard'
 import { Avatar, Button, Card, SectionTitle, cx } from '../components/ui'
 import { useTracker } from '../db/TrackerProvider'
 import { greeting, monthKeyOf, monthLabel, todayKey } from '../domain/dates'
@@ -13,6 +14,7 @@ import { useNav } from '../stores/nav'
 export function HomeScreen() {
   const { profile, me, expenses, settlements } = useTracker()
   const setTab = useNav((s) => s.setTab)
+  const open = useNav((s) => s.open)
 
   const month = monthKeyOf(todayKey())
   const { monthTotal, myShare } = useMemo(() => {
@@ -34,10 +36,17 @@ export function HomeScreen() {
           </p>
           <h1 className="truncate text-[30px] leading-tight font-bold tracking-tight">{profile.groupName}</h1>
         </div>
-        <button type="button" aria-label="Settings" onClick={() => setTab('settings')} className="pressable">
+        <button
+          type="button"
+          aria-label="Your profile"
+          onClick={() => open({ type: 'member', memberId: me.id })}
+          className="pressable"
+        >
           <Avatar member={me} size="md" />
         </button>
       </header>
+
+      <InstallCard onHome />
 
       <BalanceHero />
 

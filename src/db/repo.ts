@@ -46,7 +46,7 @@ export async function updateGroupName(groupName: string) {
   await db.settings.put({ key: 'profile', value: { ...profile, groupName: groupName.trim() || 'Our flat' } })
 }
 
-export async function addMember(name: string, color?: number): Promise<Member> {
+export async function addMember(name: string, color?: number, photo?: string): Promise<Member> {
   const t = now()
   const member: Member = {
     id: newId(),
@@ -55,6 +55,7 @@ export async function addMember(name: string, color?: number): Promise<Member> {
     isMe: false,
     createdAt: t,
     updatedAt: t,
+    ...(photo ? { photo } : {}),
   }
   await db.members.add(member)
   return member
@@ -64,7 +65,8 @@ export async function restoreMember(id: string) {
   await db.members.update(id, { deletedAt: undefined, updatedAt: now() })
 }
 
-export async function updateMember(id: string, patch: Partial<Pick<Member, 'name' | 'color'>>) {
+/** Pass `photo: undefined` to remove a photo. */
+export async function updateMember(id: string, patch: Partial<Pick<Member, 'name' | 'color' | 'photo'>>) {
   await db.members.update(id, { ...patch, ...(patch.name ? { name: patch.name.trim() } : {}), updatedAt: now() })
 }
 

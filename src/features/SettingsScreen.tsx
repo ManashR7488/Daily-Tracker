@@ -6,20 +6,19 @@ import {
   KeyRound,
   Lock,
   LockKeyhole,
-  Share,
-  Smartphone,
   Timer,
   Trash,
   Upload,
   UserPlus,
 } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Avatar, Card, Row, ScreenHeader, SectionTitle, Switch } from '../components/ui'
 import { eraseEverything, exportBackup, importBackup } from '../db/repo'
 import { useTracker } from '../db/TrackerProvider'
 import { todayKey } from '../domain/dates'
+import { pickFile } from '../lib/files'
 import { success } from '../lib/haptics'
-import { isIOS, promptInstall, useInstall } from '../lib/install'
+import { InstallCard } from '../components/InstallCard'
 import {
   addFingerprint,
   autoLockLabel,
@@ -66,8 +65,6 @@ async function shareOrDownload(file: File) {
 export function SettingsScreen() {
   const { profile, members, expenses, settlements } = useTracker()
   const open = useNav((s) => s.open)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const { promptEvent, installed } = useInstall()
 
   const exportData = async () => {
     const backup = await exportBackup()
@@ -76,30 +73,6 @@ export function SettingsScreen() {
     })
     await withAutoLockPaused(() => shareOrDownload(file))
   }
-
-  /** Opens the file picker without the app locking itself while it's open. */
-  const pickFile = () =>
-    withAutoLockPaused(
-      () =>
-        new Promise<File | undefined>((resolve) => {
-          const input = fileInput.current
-          if (!input) return resolve(undefined)
-          input.value = ''
-          const finish = (file: File | undefined) => {
-            input.removeEventListener('change', onChange)
-            input.removeEventListener('cancel', onCancel)
-            clearTimeout(timer)
-            resolve(file)
-          }
-          const onChange = () => finish(input.files?.[0])
-          const onCancel = () => finish(undefined)
-          // Older browsers don't report a cancelled picker; stop waiting eventually.
-          const timer = setTimeout(() => finish(undefined), 2 * 60_000)
-          input.addEventListener('change', onChange)
-          input.addEventListener('cancel', onCancel)
-          input.click()
-        }),
-    )
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
@@ -129,34 +102,7 @@ export function SettingsScreen() {
     <div className="pb-10">
       <ScreenHeader title="Settings" />
 
-      {!installed && (promptEvent || isIOS()) && (
-        <Card className="mb-2 p-4">
-          <div className="flex items-start gap-3">
-            <IconBox className="bg-primary text-on-primary">
-              <Smartphone />
-            </IconBox>
-            <div className="flex-1">
-              <p className="text-[16px] font-semibold">Install the app</p>
-              <p className="mt-0.5 text-[14px] text-muted">
-                {promptEvent
-                  ? 'Open it from your home screen, full screen and offline.'
-                  : 'Tap the Share button, then “Add to Home Screen”.'}
-              </p>
-              {promptEvent ? (
-                <button
-                  type="button"
-                  onClick={() => void promptInstall()}
-                  className="pressable mt-3 h-9 rounded-full bg-primary px-4 text-[14px] font-semibold text-on-primary"
-                >
-                  Install
-                </button>
-              ) : (
-                <Share className="mt-2 size-5 text-accent" />
-              )}
-            </div>
-          </div>
-        </Card>
-      )}
+      <InstallCard />
 
       <SectionTitle>Your place</SectionTitle>
       <Card>
@@ -212,7 +158,7 @@ export function SettingsScreen() {
           right={chevron}
         />
         <Row
-          onClick={() => void pickFile().then(onFile)}
+          onClick={() => void pickFile('application/json,.json').then(onFile)}
           icon={
             <IconBox>
               <Upload />
@@ -223,7 +169,6 @@ export function SettingsScreen() {
           right={chevron}
         />
       </Card>
-      <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" />
       <p className="px-5 pt-2 text-[13px] text-muted">
         Your data lives only on this phone. Save a backup now and then so you don't lose it.
       </p>
