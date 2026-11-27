@@ -19,6 +19,14 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which tests, builds and p
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Free Pages needs a public repo.
 If the repo is renamed, update `PAGES_BASE` in `vite.config.ts`.
 
+### Other hosts (Netlify, Cloudflare Pages)
+
+Hosts that serve from the domain root need `npm run build:root`, then upload the `dist` folder
+(for example by dragging it onto https://app.netlify.com/drop).
+
+Data and fingerprint unlock belong to the website address. When moving between addresses, use
+Settings → Save a backup on the old one and Restore from backup on the new one, then turn fingerprint on again.
+
 ## How it's built
 
 | Folder | What's in it |

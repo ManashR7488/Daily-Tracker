@@ -11,8 +11,10 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // GitHub Pages serves the app from https://<user>.github.io/Daily-Tracker/
 const PAGES_BASE = '/Daily-Tracker/'
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? PAGES_BASE : '/',
+// `npm run build:root` (mode "root") builds for hosts that serve from the domain root,
+// like Netlify or Cloudflare Pages.
+export default defineConfig(({ command, mode }) => ({
+  base: command === 'build' && mode !== 'root' ? PAGES_BASE : '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -23,7 +25,7 @@ export default defineConfig(({ command }) => ({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        id: PAGES_BASE,
+        id: mode === 'root' ? '/' : PAGES_BASE,
         name: 'Daily Tracker',
         short_name: 'Tracker',
         description: 'Split shared costs with your roommates',
